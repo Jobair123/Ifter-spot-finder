@@ -1,0 +1,53 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<div class="container-fluid py-4">
+    <h1 class="h3 mb-4">Admin – Manage Users</h1>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Email</th>
+                        <th>Name</th>
+                        <th>Google ID</th>
+                        <th>Roles</th>
+                        <th>Blocked</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for user in users %}
+                    <tr>
+                        <td>{{ user.id }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.name ?: '—' }}</td>
+                        <td>{{ user.googleId ?: '—' }}</td>
+                        <td>{{ user.roles|join(', ') }}</td>
+                        <td>
+                            {% if user.isBlocked %}
+                                <span class="badge bg-danger">Blocked</span>
+                            {% else %}
+                                <span class="badge bg-success">Active</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="post" action="{{ path('admin_user_toggle_block', {'id': user.id}) }}" style="display:inline-block">
+                                <input type="hidden" name="_token" value="{{ csrf_token('block' ~ user.id) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-{{ user.isBlocked ? 'success' : 'danger' }}">
+                                    {{ user.isBlocked ? 'Unblock' : 'Block' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="text-center">No users.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

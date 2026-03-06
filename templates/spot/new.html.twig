@@ -1,0 +1,158 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<style>
+    .map-picker {
+        height: 300px;
+        width: 100%;
+        border-radius: 0.75rem;
+        border: 1px solid #dee2e6;
+        margin-bottom: 1.5rem;
+    }
+    .coord-input {
+        background-color: #f8f9fa;
+        font-family: monospace;
+    }
+    .location-hint {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-top: 0.25rem;
+    }
+</style>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-8">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-white border-0 pt-4 pb-0">
+                    <h2 class="h4 fw-bold text-center">🍽️ Add New Iftar Spot</h2>
+                    <p class="text-muted text-center small">Click on the map to set the location – coordinates will be filled automatically.</p>
+                </div>
+                <div class="card-body p-4">
+                    {{ form_start(form, {'attr': {'class': 'needs-validation', 'novalidate': 'novalidate', 'id': 'spot-form'}}) }}
+                        
+                        <div class="mb-3">
+                            {{ form_label(form.name, 'Spot Name', {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+                            {{ form_widget(form.name, {'attr': {'class': 'form-control rounded-pill', 'placeholder': 'e.g. Central Mosque'}}) }}
+                            {{ form_errors(form.name) }}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form_label(form.type, 'Type', {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+                            {{ form_widget(form.type, {'attr': {'class': 'form-select rounded-pill'}}) }}
+                            {{ form_errors(form.type) }}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form_label(form.availableMeals, 'Available Meals', {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+                            {{ form_widget(form.availableMeals, {'attr': {'class': 'form-control rounded-pill', 'placeholder': 'e.g. 50'}}) }}
+                            {{ form_errors(form.availableMeals) }}
+                        </div>
+
+
+ 
+                        {# Map picker #}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Pick location on map</label>
+                            <div id="location-map" class="map-picker"></div>
+                            <div class="d-flex gap-2 mt-2">
+                                <button type="button" id="use-my-location" class="btn btn-sm btn-outline-primary rounded-pill">
+                                    <i class="bi bi-crosshair"></i> Use my location
+                                </button>
+                                <small class="location-hint">Click map to set marker</small>
+                            </div>
+                        </div>
+
+                        {# Hidden or read-only lat/lng fields #}
+                        <div class="row g-2 mb-4">
+                            <div class="col-md-6">
+                                {{ form_label(form.locationLat, 'Latitude', {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+                                {{ form_widget(form.locationLat, {'attr': {'class': 'form-control rounded-pill coord-input', 'readonly': true, 'placeholder': 'Click map'}}) }}
+                                {{ form_errors(form.locationLat) }}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form_label(form.locationLng, 'Longitude', {'label_attr': {'class': 'form-label fw-semibold'}}) }}
+                                {{ form_widget(form.locationLng, {'attr': {'class': 'form-control rounded-pill coord-input', 'readonly': true, 'placeholder': 'Click map'}}) }}
+                                {{ form_errors(form.locationLng) }}
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary rounded-pill py-2">Save Spot</button>
+                            <a href="{{ path('spot_list') }}" class="btn btn-outline-secondary rounded-pill">Cancel</a>
+                        </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Leaflet dependencies #}
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Default center (you can set a more relevant default, e.g., city center)
+    const defaultLat = 22.3569;
+    const defaultLng = 91.7832;
+    const defaultZoom = 13;
+
+    // Initialize map
+    var map = L.map('location-map').setView([defaultLat, defaultLng], defaultZoom);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Variable to hold the marker
+    var marker = null;
+
+    // Get input fields
+    var latInput = document.getElementById('{{ form.locationLat.vars.id }}');
+    var lngInput = document.getElementById('{{ form.locationLng.vars.id }}');
+
+    // Function to update marker and inputs
+    function setLocation(lat, lng) {
+        if (marker) {
+            marker.setLatLng([lat, lng]);
+        } else {
+            marker = L.marker([lat, lng]).addTo(map);
+        }
+        latInput.value = lat.toFixed(6);
+        lngInput.value = lng.toFixed(6);
+    }
+
+    // Click on map to set location
+    map.on('click', function(e) {
+        setLocation(e.latlng.lat, e.latlng.lng);
+    });
+
+    // Optional: Use my location button
+    document.getElementById('use-my-location').addEventListener('click', function() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                map.setView([lat, lng], 16);
+                setLocation(lat, lng);
+            }, function(error) {
+                alert('Could not get your location: ' + error.message);
+            });
+        } else {
+            alert('Geolocation is not supported by your browser.');
+        }
+    });
+
+    // If there are existing values (e.g., when editing), place marker accordingly
+    // For new spot, lat/lng are empty, so no marker initially
+    if (latInput.value && lngInput.value && !isNaN(parseFloat(latInput.value)) && !isNaN(parseFloat(lngInput.value))) {
+        var existingLat = parseFloat(latInput.value);
+        var existingLng = parseFloat(lngInput.value);
+        map.setView([existingLat, existingLng], 16);
+        setLocation(existingLat, existingLng);
+    }
+});
+</script>
+{% endblock %}

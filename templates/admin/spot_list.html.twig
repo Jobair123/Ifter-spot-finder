@@ -1,0 +1,64 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<div class="container-fluid py-4">
+    <h1 class="h3 mb-4">Admin – Manage Spots</h1>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Meals</th>
+                        <th>User</th>
+                        <th>Verified</th>
+                        <th>Updated</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for spot in spots %}
+                    <tr>
+                        <td>{{ spot.id }}</td>
+                        <td>{{ spot.name }}</td>
+                        <td>{{ spot.type }}</td>
+                        <td>{{ spot.availableMeals }}</td>
+                        <td>{{ spot.user.email }}</td>
+                        <td>
+                            {% if spot.isVerified %}
+                                <span class="badge bg-success">Yes</span>
+                            {% else %}
+                                <span class="badge bg-warning">No</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ spot.updatedAt|date('Y-m-d H:i') }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ path('admin_spot_edit', {'id': spot.id}) }}" class="btn btn-outline-primary">Edit</a>
+
+                                <form method="post" action="{{ path('admin_spot_verify', {'id': spot.id}) }}" style="display:inline-block" class="mx-1">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('verify' ~ spot.id) }}">
+                                    <button type="submit" class="btn btn-outline-{{ spot.isVerified ? 'warning' : 'success' }}">
+                                        {{ spot.isVerified ? 'Unverify' : 'Verify' }}
+                                    </button>
+                                </form>
+
+                                <form method="post" action="{{ path('admin_spot_delete', {'id': spot.id}) }}" style="display:inline-block" onsubmit="return confirm('Delete this spot?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ spot.id) }}">
+                                    <button type="submit" class="btn btn-outline-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8" class="text-center">No spots.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
